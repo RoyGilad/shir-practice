@@ -2875,9 +2875,10 @@ function journeyBegin(){
 }
 function missionSummaryHtml(){
  const events=missionEvents(),m=missionModel(events);
+ // Bind restored summaries before branching: mixed journeys also end this session.
+ if(!Object.prototype.hasOwnProperty.call(challengeUi,"sessionInfo"))challengeUiScope(m.info);
  if(m.info&&m.info.mix)return journeySummaryHtml();
  const topic=m.info&&m.info.topic;
- if(!Object.prototype.hasOwnProperty.call(challengeUi,"sessionInfo"))challengeUiScope(m.info);
  return `<section class="card mission-shell" id="missionSummary">${persistNote()}${islandOn()?islandMissionHtml()+(m.done?`<p class="trl-line" id="trailLine">${esc(trailArriveLine())}</p>`:""):""}${challengeUi&&challengeUi.msg?`<p class="no" role="status">${esc(challengeUi.msg)}</p>`:""}<p class="mission-kicker">${esc(missionTitle(topic))}</p><h2>${m.done?"עוד תחנה במסע שלך.":"גם חלק מהדרך הוא התקדמות."}</h2>${missionLandscape()}<p class="mission-badge">${m.done?"המשימה הושלמה ונשמרה ✓":"התשובות נשמרו · המשימה חלקית"}</p><div class="mission-target"><h3>היום תרגלנו דרך לחשוב.</h3><div class="mission-stats"><div><b>${m.n}</b><span>שאלות נענו</span></div><div><b>${m.firstCorrect}</b><span>נכונות בניסיון הראשון</span></div></div>${m.retryCorrect?`<p>${m.retryCorrect===1?"תשובה אחת נכונה אחרי תרגול קודם של אותה שאלה.":m.retryCorrect+" תשובות נכונות אחרי תרגול קודם של אותה שאלה."} זה אינו ניסיון ראשון.</p>`:""}${m.incorrect?`<p>${m.incorrect===1?"תשובה אחת עדיין צריכה תרגול.":m.incorrect+" תשובות עדיין צריכות תרגול."} ההסברים זמינים בסיכום התשובות.</p>`:""}<p>השלמה אינה מעידה על שליטה בנושא.</p><details><summary>התשובות וההסברים במשימה</summary>${m.block.map(a=>{const q=BANK.find(q=>q.id===a.qid);return q?`<div class="mission-review"><b>${show(q.q)}</b><p class="${a.ok?"ok":"no"}">${a.ok?"תשובה נכונה":"עוד תרגול"}</p><div>${show(q.exp||"")}</div></div>`:""}).join("")}</details></div><div class="mission-target"><p>בפעם הבאה</p><b>עוד הזדמנות לחשוב, בקצב שלך.</b><p>התחנה נשמרה. אפשר להמשיך כשנוח, אם יש שאלות זמינות.</p></div><p><button type="button" class="primary tap cta" onclick="challengeFinish()">סיימנו להיום</button></p><p class="mission-secondary"><button type="button" class="tap" onclick="missionMore()">עוד תרגול</button></p><p class="mission-secondary"><button type="button" class="tap" onclick="home()">לתפריט</button></p></section>`;
 }
 function missionMore(){
