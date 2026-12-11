@@ -1628,7 +1628,7 @@ function commitPatch(patch){
  const seenSchema=rawSchema(base);
  if(seenSchema>BRIDGE_SCHEMA_MAX){
   schemaBlocked=true;
-  if(patch.dailyKey||patch.mastery){
+  if(patch.dailyKey||patch.mastery||patch.islandGiftDay){
    showUpdateRequired();
    return false;
   }
@@ -1716,6 +1716,16 @@ function commitPatch(patch){
  }
  if(patch.islandSet){
   const cur=base.island;
+  if(patch.islandGiftDay){
+   const day=patch.islandGiftDay;
+   // The day may have been reset while the claim waited for the write lock.
+   const saved=islandNormalize(cur).gifts;
+   const pair=ISLAND_GIFTS[Object.keys(saved).length];
+   if(!dayCompleted(base.daily[day])||saved[day]||!pair||!pair.includes(patch.island.gifts[day])){
+    patch._islandBox.done=false;
+    return false;
+   }
+  }
   if(!plain(patch.island)||seenSchema>BRIDGE_SCHEMA_MAX||(plain(cur)&&Number(cur.v)>ISLAND_VERSION)){
    if(patch._islandBox)patch._islandBox.done=false;
    return false;
@@ -1769,6 +1779,24 @@ function savePatch(patch,opt){
  }
  const run=()=>{try{commitPatch(patch)}catch(e){storageOn=false}};
  if(locksOn()&&!opt.sync){
+  if(opt.lockWaitMs){
+   const controller=new AbortController();
+   const deadline=setTimeout(()=>controller.abort(),opt.lockWaitMs);
+   let req;
+   try{
+    req=navigator.locks.request(KEY,{mode:"exclusive",signal:controller.signal},()=>{
+     clearTimeout(deadline);
+     if(!controller.signal.aborted)run();
+    });
+   }catch(e){clearTimeout(deadline);storageOn=false;return}
+   // Give the caller a settled result only after storage availability is known.
+   const settled=Promise.resolve(req).then(()=>clearTimeout(deadline),()=>{
+    clearTimeout(deadline);
+    if(!controller.signal.aborted)storageOn=false;
+   });
+   saveChain=saveChain.then(()=>settled);
+   return settled;
+  }
   let req;
   try{req=navigator.locks.request(KEY,{mode:"exclusive"},run)}catch(e){storageOn=false;return}
   if(req&&typeof req.then==="function"){
@@ -5091,6 +5119,8 @@ const ISLAND_STATES={fog:"בערפל",lit:"מוארת",bronze:"ארד",silver:"�
 // and choices this tab could not save (read-only tab, storage off). Everything else is read from store.island.
 let islandPending=[];
 let islandSession=[];
+const islandGiftClaims=new Map();
+const ISLAND_GIFT_LOCK_WAIT_MS=4000;
 let islandRegionOpen=0;
 function islandHas(obj,k){return typeof k==="string"&&Object.prototype.hasOwnProperty.call(obj,k)}
 function islandOn(){return worldNow()==="island"&&!(S&&S.mode==="sim")}
@@ -5151,7 +5181,7 @@ function islandMerge(base,delta){
 }
 function islandRaw(){return store&&plain(store.island)?store.island:null}
 function islandStoredFuture(base){return !!base&&plain(base.island)&&Number(base.island.v)>ISLAND_VERSION}
-function islandClearLocal(){islandPending=[];islandSession=[];trailSel=null}
+function islandClearLocal(){islandPending=[];islandSession=[];islandGiftClaims.clear();trailSel=null}
 function islandSessionPut(delta){
  const cur=islandNormalize(islandRaw());
  ["look","lanterns","gifts","seen","chests"].forEach(part=>{
@@ -5329,9 +5359,28 @@ function islandGiftFor(day,model){
 function islandChooseGift(day,id){
  const model=islandModel();
  const gift=dayCompleted(store.daily[day])?islandGiftFor(day,model):null;
- if(!gift||!gift.pair||gift.pair.indexOf(id)<0)return;
- islandSave({gifts:{[day]:id}});
- dailySummary();
+ if(!gift||!gift.pair||!gift.pair.includes(id)||islandGiftClaims.get(day)?.pending)return;
+ const redraw=()=>{if(!schemaBlocked&&screen==="summary"&&islandOn()&&(summaryHold?.day||dayKey())===day)dailySummary()};
+ if(!canPersist()||islandStoredFuture(store)){
+  islandGiftClaims.set(day,"failed");
+  redraw();
+  return;
+ }
+ const box={};
+ const claim={pending:true};
+ islandGiftClaims.set(day,claim);
+ // Unlike other island choices, a night gift is not displayed optimistically.
+ const complete=()=>{
+  if(islandGiftClaims.get(day)!==claim)return;
+  if(box.done===true&&islandNormalize(islandRaw()).gifts[day]===id)islandGiftClaims.delete(day);
+  else islandGiftClaims.set(day,"failed");
+  redraw();
+ };
+ const req=savePatch({islandSet:true,island:{gifts:{[day]:id}},islandGiftDay:day,_islandBox:box},{lockWaitMs:ISLAND_GIFT_LOCK_WAIT_MS});
+ if(req&&typeof req.then==="function"){
+  redraw();
+  req.then(complete,complete);
+ }else complete();
 }
 function islandGain(before,after,q){
  if(!before||!after||!q)return null;
@@ -5559,7 +5608,13 @@ function islandBedHtml(entry,count,freshLine,answers){
  const d=model.byDay[day]||{sparks:0,first:0,fixed:0};
  const gift=dayCompleted(store.daily[day])?islandGiftFor(day,model):null;
  let giftHtml;
- if(gift&&gift.pair)giftHtml=`<div class="isl-gift"><h3>מתנת לילה</h3><p>בחרו מתנה אחת. היא תופיע על המפה ותישאר שם.</p><div class="isl-giftrow">${gift.pair.map(id=>`<button type="button" class="tap" onclick="islandChooseGift('${day}','${id}')">${islandGiftIcon(id)}<span>${esc(ISLAND_GIFT_NAMES[id])}</span></button>`).join("")}</div></div>`;
+ if(gift&&gift.pair){
+  const claim=islandGiftClaims.get(day);
+  const pending=!!claim?.pending;
+  const unavailable=!canPersist()||islandStoredFuture(store);
+  const message=pending?"שומרים את המתנה…":unavailable?"המתנה לא נשמרה. אפשר לרענן את הדף ולנסות שוב.":claim==="failed"?"המתנה לא נשמרה. אפשר לנסות שוב.":"בחרו מתנה אחת. אחרי השמירה היא תופיע על המפה.";
+  giftHtml=`<div class="isl-gift"><h3>מתנת לילה</h3><p role="status">${message}</p><div class="isl-giftrow">${gift.pair.map(id=>`<button type="button" class="tap"${pending||unavailable?" disabled":""} onclick="islandChooseGift('${day}','${id}')">${islandGiftIcon(id)}<span>${esc(ISLAND_GIFT_NAMES[id])}</span></button>`).join("")}</div></div>`;
+ }
  else if(gift&&gift.chosen)giftHtml=`<div class="isl-gift"><h3>מתנת הלילה</h3><div class="isl-giftrow"><span class="isl-gifted">${islandGiftIcon(gift.chosen)}<span>${esc(ISLAND_GIFT_NAMES[gift.chosen])} כבר על המפה.</span></span></div></div>`;
  else giftHtml=`<p class="small">כל ${ISLAND_GIFTS.length} מתנות הלילה כבר באי.</p>`;
  const sleepers=[islandLook(model)].concat(model.regions.filter(r=>r.joined).map(r=>ISLAND_CREW_LOOK[r.ch]));
