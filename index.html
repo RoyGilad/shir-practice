@@ -197,6 +197,19 @@ button.link{border:none;background:none;text-decoration:underline;text-underline
 .extras{text-align:center;margin:2px 2px 16px}
 .extras h3{margin:0 0 2px;color:#4c6068;font-size:17px}
 .extras .small{margin:0 0 4px;color:#4c6068}
+.lsn{margin:6px 2px 18px}
+.lsn .lsn-top{display:flex;justify-content:flex-start;margin:0 0 6px}
+.lsn h2{margin:0 0 6px}
+.lsn .lead{font-size:18px;line-height:1.45;margin:0 0 10px}
+.lsn .lsn-cue{font-weight:700;margin:0 0 10px}
+.lsn-cards{margin:0 0 12px;padding:0 22px 0 0}
+.lsn-cards>li{margin:0 0 10px}
+.lsn-cards h3{margin:0 0 4px;font-size:18px}
+.lsn-cards p{margin:0 0 4px;line-height:1.5;overflow-wrap:anywhere}
+.lsn-choices{list-style:none;margin:6px 0 0;padding:0}
+.lsn-choices li{margin:0 0 4px;line-height:1.45}
+.lsn-go{text-align:center;margin:6px 0 0}
+.lsn-go .small{margin:6px 0 0;font-size:15px}
 .hero{margin:6px 2px 18px;text-align:center}
 .trophyrow{text-align:center;margin:0 0 6px}
 .hero .lead{font-size:24px;font-weight:bold;margin:8px 0 14px;line-height:1.35}
@@ -1917,6 +1930,7 @@ function beginNoLock(){
 function refreshRoleScreen(){
  if(schemaBlocked){showUpdateRequired();return}
  if(screen==="challenge"){challengeRender();return}
+ if(screen==="lesson"&&!S&&!D){lessonRender();return}
  if(typeof D!=="undefined"&&D){if(typeof dailyRender==="function")dailyRender();return}
  if(typeof S!=="undefined"&&S){if(typeof render==="function")render();return}
  if(typeof home==="function")home();
@@ -3532,7 +3546,7 @@ function home(){
  <p class="quietrow"><button type="button" class="link" onclick="openCabinet()">ארון הגביעים</button></p>
  </section>
  ${challengeHomeCard()}
- <div class="extras"><h3>עוד תרגול</h3><p class="small">לפי נושא, או סימולציה קצרה עם שעון.</p><p><button type="button" class="tap cta" onclick="openTopics()">לבחור תרגול</button></p></div>
+ <div class="extras"><h3>עוד תרגול</h3><p class="small">לפי נושא, או סימולציה קצרה עם שעון.</p><p><button type="button" class="tap cta" onclick="openTopics()">לבחור תרגול</button> ${howToEntryHtml()}</p></div>
  <div id="parentsPanel" class="ppanel" hidden><div class="card mini ppanel-inner"><div class="ppanel-head"><b>להורים: הסבר, גיבוי ואיפוס</b><button type="button" class="tap" onclick="toggleParents()">סגירה</button></div>
  <p>תרגול, לא מבחן רשמי. התאמה למבחן לא אומתה.</p>
  <p>ההתקדמות נשמרת רק בדפדפן הזה. אין שם, אין חשבון ואין שליחת נתונים. אין קנס אם מדלגים על יום, ואין התאמה לתאריך עד שמועד הבחינה ידוע.</p>
@@ -3573,6 +3587,69 @@ function home(){
 }
 function toggleParents(){const d=$("parentsPanel");if(d)d.hidden=!d.hidden}
 function openTopics(){const d=$("morePractice");if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})}}
+/* ===== איך פותרים (#160) =====
+   Frozen reviewed copy elimination-v1.json (1,326 B incl. final LF, sha256 04f85fef...5621). Keep the bytes between
+   the markers exactly as reviewed; test-lesson-elimination.cjs pins them. No lesson state is stored. */
+const LESSON_ELIMINATION=/* LESSON_ELIMINATION_START */{
+  "id": "elimination",
+  "entry": "איך פותרים",
+  "title": "פסילת תשובות",
+  "intro": "גם כשלא רואים מיד את התשובה, אפשר להתחיל במה שלא מתאים.",
+  "islandCue": "גל: מסמנים מה כבר אי אפשר.",
+  "cards": [
+    {"title":"מה חייב להתקיים?","body":"קראו את השאלה עד הסוף. שימו לב לתנאים שצריכים להתקיים יחד."},
+    {"title":"פוסלים עם סיבה","body":"אם תשובה לא עומדת בתנאי אחד, אפשר לפסול אותה. לא צריך לנחש."},
+    {"title":"דוגמה קצרה","question":"איזה מספר אי־זוגי וגם גדול מ־40?","choices":[{"value":34,"result":"נפסל: זוגי","correct":false},{"value":37,"result":"נפסל: קטן מדי","correct":false},{"value":48,"result":"נפסל: זוגי","correct":false},{"value":43,"result":"מתאים לשניהם","correct":true}]},
+    {"title":"בודקים מה נשאר","body":"43 אי־זוגי וגם גדול מ־40. בתרגול הבא השיטה זהה: בודקים אם כל תשובה מתאימה לכל המשפט."}
+  ],
+  "handoff":{"chapter":1,"topic":"complete","label":"לתרגול: השלמת משפטים","note":"תרגול הפרק הרגיל, בלי שעון"}
+}/* LESSON_ELIMINATION_END */;
+let lessonOpen=null;
+function howToEntryHtml(){return `<button type="button" class="tap" id="howToBtn" onclick="openLesson()">${esc(LESSON_ELIMINATION.entry)}</button>`}
+function lessonHtml(L){
+ const cue=islandOn()&&L.islandCue?`<p class="lsn-cue">${esc(L.islandCue)}</p>`:"";
+ const cards=L.cards.map(c=>{
+  let inner=`<h3>${esc(c.title)}</h3>`;
+  if(c.body)inner+=`<p>${esc(c.body)}</p>`;
+  if(c.question){
+   inner+=`<p>${esc(c.question)}</p><ul class="lsn-choices">`+c.choices.map(x=>`<li><b>${esc(x.value)}</b> <span aria-hidden="true">${x.correct?"✓":"✗"}</span> ${esc(x.result)}</li>`).join("")+`</ul>`;
+  }
+  return `<li class="card mini">${inner}</li>`;
+ }).join("");
+ return `<section class="lsn" dir="rtl" aria-labelledby="lessonTitle"><div class="lsn-top"><button type="button" class="tap" onclick="lessonBack()">חזרה</button></div>`
+  +`<p class="kicker">${esc(L.entry)}</p><h2 id="lessonTitle" tabindex="-1">${esc(L.title)}</h2><p class="lead">${esc(L.intro)}</p>${cue}`
+  +`<ol class="lsn-cards">${cards}</ol>`
+  +`<div class="lsn-go"><button type="button" class="primary tap cta" onclick="lessonHandoff()">${esc(L.handoff.label)}</button><p class="small">${esc(L.handoff.note)}</p></div></section>`;
+}
+function lessonRender(){
+ placeDock(false);
+ $("app").innerHTML=lessonHtml(LESSON_ELIMINATION);
+}
+function openLesson(){
+ if(schemaBlocked||S)return;
+ stopTimer();
+ challengeScreen=false;
+ screen="lesson";
+ lessonOpen="elimination";
+ lessonRender();
+ try{window.scrollTo(0,0)}catch(e){}
+ try{const t=$("lessonTitle");if(t&&t.focus)t.focus()}catch(e){}
+}
+function lessonBack(){
+ lessonOpen=null;
+ home();
+ try{const b=$("howToBtn");if(b&&b.focus)b.focus()}catch(e){}
+}
+/* Ordinary untimed chapter practice through the existing chapter/topic behavior: a saved session for that topic
+   is resumed exactly as the home row would; otherwise a fresh practice starts. No ids are preselected. */
+function lessonHandoff(){
+ const h=LESSON_ELIMINATION.handoff;
+ lessonOpen=null;
+ screen="home";
+ const key=progKey(h.chapter,h.topic);
+ if(progActions(key)){resumePractice(key);return}
+ startPractice(h.chapter,h.topic);
+}
 function askReset(){
  const box=$("resetBox");
  if(!box)return;
@@ -5322,6 +5399,7 @@ function islandRefresh(){
  if(screen==="islandcard"){islandCardOpen();return}
  if(screen==="summary"){dailySummary();return}
  if(screen==="challenge"&&challengeUi){challengeRender();return}
+ if(screen==="lesson"){lessonRender();return}
  home();
 }
 function islandAck(key){
@@ -5600,7 +5678,7 @@ function islandHomeHtml(){
   else mission=`<div class="card isl-trip" id="journeyCard"><h3>ממשיכים במסע</h3><p id="journeyEmpty">${esc(JOURNEY_EMPTY)}</p></div>`;
  }
  mission+=`<details class="card isl-topics" id="topicPractice"><summary>תרגול לפי נושא</summary><p>משלחת היא 4 שאלות באותו נושא, בלי שעון. אפשר גם לבחור תחנה במפה.</p><p><button type="button" class="tap" onclick="missionTopics()">לבחור נושא</button></p></details>`;
- return `<section class="isl-home">${islandHudHtml(model)}${persistNote()}${islandMapHtml(model,route)}${islandRegionHtml(model)}<div class="card isl-tonight"><h2>מסלול הלילה</h2><p class="lead">4 תחנות באי, בלי שעון. כל תשובה מאירה פנס.</p><ol class="isl-stops">${stops}</ol>${status}<button class="${routeCls}" onclick="dailyStart()">${cta}</button></div>${mission}${weeklyBarHtml()}<p class="isl-links"><button type="button" class="tap" onclick="openCabinet()">ארון הגביעים</button><button type="button" class="tap" onclick="openTopics()">עוד תרגול: פרקים וסימולציה</button></p></section>${islandRevealHtml(model,true)}`;
+ return `<section class="isl-home">${islandHudHtml(model)}${persistNote()}${islandMapHtml(model,route)}${islandRegionHtml(model)}<div class="card isl-tonight"><h2>מסלול הלילה</h2><p class="lead">4 תחנות באי, בלי שעון. כל תשובה מאירה פנס.</p><ol class="isl-stops">${stops}</ol>${status}<button class="${routeCls}" onclick="dailyStart()">${cta}</button></div>${mission}${weeklyBarHtml()}<p class="isl-links"><button type="button" class="tap" onclick="openCabinet()">ארון הגביעים</button><button type="button" class="tap" onclick="openTopics()">עוד תרגול: פרקים וסימולציה</button>${howToEntryHtml()}</p></section>${islandRevealHtml(model,true)}`;
 }
 function islandBedHtml(entry,count,freshLine,answers){
  const model=islandModel();
@@ -6003,7 +6081,7 @@ function islandTrailHtml(){
  const to=t.done?TRAIL_AFTER:(t.toLandmark===1?"הצעד הבא מגיע אל ":"עוד "+t.toLandmark+" צעדים עד ")+TRAIL_LEGS[t.leg].name+". "+TRAIL_WHY;
  const panel=`<div class="card trl-panel"><div class="trl-cta">${cta}</div><p class="small" id="trailTo">${esc(to)}</p></div>`;
  const other=`<p class="small trl-other">בחירה אחרת: <button type="button" class="tap" onclick="islandTabSet('map')">המפה</button> <button type="button" class="tap" onclick="missionTopics()">תרגול לפי נושא</button></p>`;
- return `<section class="isl-home trl-home">${islandHudHtml(model)}${persistNote()}${panel}${box}${other}${trailSheetHtml(model,t,nx)}${weeklyBarHtml()}<p class="isl-links"><button type="button" class="tap" onclick="openCabinet()">ארון הגביעים</button><button type="button" class="tap" onclick="openTopics()">עוד תרגול: פרקים וסימולציה</button></p></section>${islandRevealHtml(model,true)}`;
+ return `<section class="isl-home trl-home">${islandHudHtml(model)}${persistNote()}${panel}${box}${other}${trailSheetHtml(model,t,nx)}${weeklyBarHtml()}<p class="isl-links"><button type="button" class="tap" onclick="openCabinet()">ארון הגביעים</button><button type="button" class="tap" onclick="openTopics()">עוד תרגול: פרקים וסימולציה</button>${howToEntryHtml()}</p></section>${islandRevealHtml(model,true)}`;
 }
 function islandWorldHtml(){
  const tab=islandTab==="map"?"map":"trail";
