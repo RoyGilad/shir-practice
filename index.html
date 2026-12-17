@@ -4374,7 +4374,7 @@ function renderReview(){
  ${exitNote()}
  <p>${un?`<b class="no">${un} שאלות ללא תשובה.</b>`:`<b class="ok">כל השאלות נענו.</b>`} ${fl?`${fl} מסומנות לבדיקה.`:""} ${timerHtml(sec,false)}</p>
  ${questionBar(sec,false)}
- <p class="small">ניחוש עדיף על השארת שאלה ריקה. אפשר לחזור לכל שאלה לפני הסיום.</p>
+ <p class="small">כאן אפשר לחזור לשאלות בפרק הזה לפני שמסיימים אותו. ביום המבחן פועלים לפי ההוראות שמופיעות בו.</p>
  <button class="primary" onclick="finishSection()">${S.mode==="sim"&&S.cur<S.secs.length-1?"סיום פרק והמשך לפרק הבא":"סיום והצגת תוצאות"}</button></div>`;
  $("app").innerHTML=h;
  if(!quietSkinPaint)persistLive();
