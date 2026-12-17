@@ -210,6 +210,8 @@ button.link{border:none;background:none;text-decoration:underline;text-underline
 .lsn-choices li{margin:0 0 4px;line-height:1.45}
 .lsn-go{text-align:center;margin:6px 0 0}
 .lsn-go .small{margin:6px 0 0;font-size:15px}
+.lsn-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.lsn-list .tap{width:100%;text-align:center}
 .hero{margin:6px 2px 18px;text-align:center}
 .trophyrow{text-align:center;margin:0 0 6px}
 .hero .lead{font-size:24px;font-weight:bold;margin:8px 0 14px;line-height:1.35}
@@ -3604,8 +3606,57 @@ const LESSON_ELIMINATION=/* LESSON_ELIMINATION_START */{
   ],
   "handoff":{"chapter":1,"topic":"complete","label":"לתרגול: השלמת משפטים","note":"תרגול הפרק הרגיל, בלי שעון"}
 }/* LESSON_ELIMINATION_END */;
+/* #161 frozen reviewed copies: pacing-v1.json (1,477 B incl. final LF, sha256 8b87695e...e12f) and return-v1.json
+   (1,753 B incl. final LF, sha256 096bd3d5...9d58). Keep the bytes between the markers exactly as reviewed;
+   test-lesson-pacing-return.cjs pins them. */
+const LESSON_PACING=/* LESSON_PACING_START */{
+  "id":"pacing",
+  "entry":"איך פותרים",
+  "title":"הקצב שלך",
+  "intro":"שעון בתרגול יכול לעזור לתכנן. הוא לא ציון, ואין צורך לרוץ.",
+  "cards":[
+    {"title":"מתכננים לפני שמתחילים","body":"אם יש שעון, בדקו כמה זמן יש וכמה שאלות רואים. קודם קראו את ההוראות: ביום המבחן הן קובעות איך מתקדמים."},
+    {"title":"דוגמה בתרגול","body":"בחרנו לתרגל 6 שאלות ב־9 דקות. זה בערך דקה וחצי לשאלה בממוצע, אבל שאלה אחת יכולה לקחת פחות ואחרת יותר. זה זמן שבחרנו לתרגול, לא כלל של המבחן."},
+    {"title":"מציצים פעם אחת באמצע","body":"אחרי 4 דקות וחצי, אפשר לבדוק אם התקדמנו בערך בחצי מהשאלות. אם לא, זה רק סימן לשנות גישה. גם שאלה שמופיעה מאוחר יכולה להיות קלה."},
+    {"title":"משנים גישה במקום להילחץ","body":"לפני שממשיכים, נסו צעד קטן: לסמן נתון חשוב, לצייר או לבדוק אפשרות. אם עדיין אין כיוון, עברו לשאלה הבאה רק אם מותר."}
+  ],
+  "handoff":{"chapter":2,"topic":"plain","label":"לתרגול: סדרות מספרים","note":"תרגול הפרק הרגיל, בלי שעון באתר"}
+}/* LESSON_PACING_END */;
+const LESSON_RETURN=/* LESSON_RETURN_START */{
+  "id": "skip-return",
+  "entry": "איך פותרים",
+  "title": "נתקעתם? מדלגים וחוזרים",
+  "intro": "לא חייבים לפתור הכול לפי הסדר, אם ההוראות מאפשרות לעבור בין שאלות.",
+  "cards": [
+    {
+      "title": "בודקים מה מותר",
+      "body": "בתחילת המבחן קראו את ההוראות. שימו לב אם אפשר לדלג, לסמן שאלה ולחזור, ואם מותר לחזור רק בתוך אותו חלק. אם לא ברור, אל תסמכו על האפשרות לחזור."
+    },
+    {
+      "title": "לא נשארים בלי כיוון",
+      "body": "נסו דרך קצרה אחרת. עדיין תקועים? אם מותר לדלג, סמנו את השאלה לבדיקה אם יש סימון כזה והמשיכו."
+    },
+    {
+      "title": "ניחוש מושכל כשהכללים מאפשרים",
+      "body": "בשאלת בחירה פסלו תשובות שסותרות את הנתונים. אם ההוראות אומרות שאין קנס על טעות, עדיף לבחור מבין מה שנשאר מאשר להשאיר ריק. אם יש קנס או שהכלל לא ברור, אל תניחו שניחוש תמיד עדיף."
+    },
+    {
+      "title": "חוזרים אם נשאר זמן ומותר",
+      "body": "בתרגול, אם מותר לחזור, סמנו שאלה שנתקעתם בה, פתרו את הבאה וחזרו עם רעיון חדש. לפני הגשה בדקו מה עוד סומן או נשאר ריק, אם אפשר."
+    }
+  ],
+  "handoff": {
+    "chapter": 2,
+    "topic": "plain",
+    "label": "לתרגול: סדרות מספרים",
+    "note": "תרגול הפרק הרגיל, בלי שעון באתר"
+  }
+}/* LESSON_RETURN_END */;
+const LESSONS=[LESSON_ELIMINATION,LESSON_PACING,LESSON_RETURN];
+function lessonById(id){return LESSONS.find(L=>L.id===id)||null}
+/* screen "lesson" with lessonOpen null is the list of lessons; with a lesson id it is that lesson. */
 let lessonOpen=null;
-function howToEntryHtml(){return `<button type="button" class="tap" id="howToBtn" onclick="openLesson()">${esc(LESSON_ELIMINATION.entry)}</button>`}
+function howToEntryHtml(){return `<button type="button" class="tap" id="howToBtn" onclick="openLessons()">${esc(LESSON_ELIMINATION.entry)}</button>`}
 function lessonHtml(L){
  const cue=islandOn()&&L.islandCue?`<p class="lsn-cue">${esc(L.islandCue)}</p>`:"";
  const cards=L.cards.map(c=>{
@@ -3621,21 +3672,46 @@ function lessonHtml(L){
   +`<ol class="lsn-cards">${cards}</ol>`
   +`<div class="lsn-go"><button type="button" class="primary tap cta" onclick="lessonHandoff()">${esc(L.handoff.label)}</button><p class="small">${esc(L.handoff.note)}</p></div></section>`;
 }
+function lessonListHtml(){
+ return `<section class="lsn" dir="rtl" aria-labelledby="lessonTitle"><div class="lsn-top"><button type="button" class="tap" onclick="lessonsBack()">חזרה</button></div>`
+  +`<h2 id="lessonTitle" tabindex="-1">${esc(LESSON_ELIMINATION.entry)}</h2>`
+  +`<ul class="lsn-list">`+LESSONS.map(L=>`<li><button type="button" class="tap" id="lsnItem-${L.id}" onclick="openLesson('${L.id}')">${esc(L.title)}</button></li>`).join("")+`</ul></section>`;
+}
 function lessonRender(){
  placeDock(false);
- $("app").innerHTML=lessonHtml(LESSON_ELIMINATION);
+ const L=lessonOpen?lessonById(lessonOpen):null;
+ $("app").innerHTML=L?lessonHtml(L):lessonListHtml();
 }
-function openLesson(){
+function lessonFocus(id){
+ try{window.scrollTo(0,0)}catch(e){}
+ try{const t=$(id);if(t&&t.focus)t.focus()}catch(e){}
+}
+function openLessons(){
  if(schemaBlocked||S)return;
  stopTimer();
  challengeScreen=false;
  screen="lesson";
- lessonOpen="elimination";
+ lessonOpen=null;
  lessonRender();
- try{window.scrollTo(0,0)}catch(e){}
- try{const t=$("lessonTitle");if(t&&t.focus)t.focus()}catch(e){}
+ lessonFocus("lessonTitle");
 }
+function openLesson(id){
+ if(schemaBlocked||S||!lessonById(id))return;
+ stopTimer();
+ challengeScreen=false;
+ screen="lesson";
+ lessonOpen=id;
+ lessonRender();
+ lessonFocus("lessonTitle");
+}
+/* Back from a lesson returns to the list, focused on that lesson; Back from the list returns home. */
 function lessonBack(){
+ const id=lessonOpen;
+ lessonOpen=null;
+ lessonRender();
+ lessonFocus("lsnItem-"+id);
+}
+function lessonsBack(){
  lessonOpen=null;
  home();
  try{const b=$("howToBtn");if(b&&b.focus)b.focus()}catch(e){}
@@ -3643,7 +3719,9 @@ function lessonBack(){
 /* Ordinary untimed chapter practice through the existing chapter/topic behavior: a saved session for that topic
    is resumed exactly as the home row would; otherwise a fresh practice starts. No ids are preselected. */
 function lessonHandoff(){
- const h=LESSON_ELIMINATION.handoff;
+ const L=lessonById(lessonOpen);
+ if(!L)return;
+ const h=L.handoff;
  lessonOpen=null;
  screen="home";
  const key=progKey(h.chapter,h.topic);
